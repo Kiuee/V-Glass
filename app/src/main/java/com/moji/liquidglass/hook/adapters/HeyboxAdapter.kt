@@ -20,7 +20,7 @@ import com.moji.liquidglass.hook.HookFacade
 import kotlin.math.abs
 
 /**
- * 小黑盒（com.max.xiaoheihe，版本 1.3.401 取证；兼容窗口 1.3.399/1.3.400）适配器。
+ * 小黑盒（com.max.xiaoheihe，版本 1.3.404 取证；兼容窗口 1.3.400/1.3.401）适配器。
  *
  * - 主宿主链路：launcher = `SplashActivity`（@style/splash），真实主 Tab 页 =
  *   `MainActivity`（singleTask + portrait，应用级 @style/AppTheme =
@@ -42,7 +42,7 @@ import kotlin.math.abs
  *   字体切换（checked=粗体 FontProvider）+ 图标 Lottie 驱动（默认皮肤路径
  *   AccelWorldLottieKt.h(comp,0) 播 marker 段选中动画；皮肤路径 g(comp) 跳末帧）+
  *   切页口 `(index, checked)`（Fragment add/show/hide 到 `fl_container`，tag=下标；
- *   R8 短名随版重排：1.3.399=N4、1.3.400=P4、1.3.401=P4（复核同名），候选链见
+ *   R8 短名随版重排：1.3.400=P4、1.3.401=P4（复核同名）、1.3.404=O4，候选链见
  *   SWITCH_METHOD_CANDIDATES；
  *   rb_1→0 发现 / rb_2→1 游戏库 / rb_4→3 社区 / rb_5→4 我，rb_3→2 无 Fragment）
  *   + 双击回顶计时。点击 = 标准 RadioGroup 语义（performClick → 互斥级联 →
@@ -66,7 +66,7 @@ import kotlin.math.abs
  *   `isChecked = checked`（RadioGroup 互斥级联：旧 tab false / 新 tab true 全走
  *   应用自身 onCheckedChanged，字体/状态选择器/皮肤 selector 天然跟随）→ lottie
  *   落定（AccelWorldLottieKt.g 反射直驱 marker 末帧）。副作用吞咽双锚（预览激活
- *   previewFlipping 时）：①`MainActivity` 切页口(IZ)（1.3.399=N4/1.3.400=P4——不吞则未松手页面已变）；
+ *   previewFlipping 时）：①`MainActivity` 切页口(IZ)（1.3.400=P4/1.3.404=O4——不吞则未松手页面已变）；
  *   ②`AccelWorldLottieKt.h(Lcom/airbnb/lottie/j;I)`（动画口——不吞则每次悬停重播
  *   选中动画；吞掉后由落定配方 g 直驱，动画口/直置口并存必用直置口，§0.5 B.1/B.2）。
  *   锚点失效静默降级：预览短暂重播动画后自止（h 是 marker 段一次性播放）、无崩溃。
@@ -132,7 +132,7 @@ object HeyboxAdapter : AppAdapter {
     override val targetPackage: String = "com.max.xiaoheihe"
     override val displayName: String = "小黑盒"
     override val tabActivityClassName: String? = TAB_ACTIVITY
-    override val baselineVersions: List<String> = listOf("1.3.399", "1.3.400", "1.3.401", "1.3.402")
+    override val baselineVersions: List<String> = listOf("1.3.400", "1.3.401", "1.3.404")
 
     private const val TAB_ACTIVITY = "com.max.xiaoheihe.MainActivity"
     private const val HOST_CLASS = "com.max.xiaoheihe.MainActivity"
@@ -144,22 +144,23 @@ object HeyboxAdapter : AppAdapter {
     private const val CONTAINER_CLASS = "android.widget.RadioGroup"
 
     /** 切页副作用入口 `MainActivity.(int, boolean)`（R8 每升版重排短名，候选链新名优先
-     *  旧名回退：1.3.400=P4、1.3.401=P4（复核同名）、1.3.399=N4；签名 (IZ)V 精确匹配——
-     *  1.3.400 的 N4 已是 (MsgView,I) 别义方法、1.3.399 的 P4 是 (Drawable,String)V，
+     *  旧名回退：1.3.404=O4、1.3.400/1.3.401=P4（复核同名）；签名 (IZ)V 精确匹配——
+     *  1.3.404 的 P4 已是 (Drawable,String)V 别义方法、1.3.400/1.3.401 无 O4 方法，
      *  均不会被误中）。 */
-    private val SWITCH_METHOD_CANDIDATES = listOf("P4", "N4")
+    private val SWITCH_METHOD_CANDIDATES = listOf("O4", "P4")
     /** lottie 落定直置口 `AccelWorldLottieKt.g(LottieDrawable)`（R8 改名，1.3.399 取证，
-     *  1.3.400/1.3.401 复核同名）。 */
+     *  1.3.400/1.3.401/1.3.404 复核同名）。 */
     private const val LOTTIE_SETTLE_CLASS = "com.max.xiaoheihe.accelworld.AccelWorldLottieKt"
     private const val LOTTIE_SETTLE_METHOD = "g"
     /** lottie 动画口 `AccelWorldLottieKt.h(LottieDrawable, int)`（R8 改名，1.3.399 取证，
-     *  1.3.400/1.3.401 复核同名）。 */
+     *  1.3.400/1.3.401/1.3.404 复核同名）。 */
     private const val LOTTIE_ANIM_METHOD = "h"
     /** 图标包装构造口 `MainActivity.(Drawable, int)Drawable`（R8 每升版重排短名，候选链：
-     *  1.3.400=f4、1.3.401=f4（复核同名）、1.3.399=d4）——返回 StateListDrawable
-     *  {state_checked: lottie, default: 静态 PNG}。签名精确匹配：1.3.400 的 d4 已是
-     *  (String,String)Drawable 别义方法、1.3.399 的 f4 是 ()V，均不会被误中。 */
-    private val DRAWABLE_WRAP_CANDIDATES = listOf("f4", "d4")
+     *  1.3.404=e4、1.3.400/1.3.401=f4（复核同名））——返回 StateListDrawable
+     *  {state_checked: lottie, default: 静态 PNG}。签名精确匹配：1.3.404 无 f4、
+     *  1.3.400/1.3.401 无 e4（旧名/新名互不存在，不靠签名排除也不会误中）；1.3.404 的
+     *  c4 仍是 (String,String)Drawable 别义方法。 */
+    private val DRAWABLE_WRAP_CANDIDATES = listOf("e4", "f4")
 
     /** 候选链定位已声明方法（§0.6.2 SOP-D：新名优先、旧名回退，逐个精确签名匹配静默
      *  降级；返回命中方法，调用方以 `method.name` 留痕实际命中名）。 */
@@ -222,7 +223,7 @@ object HeyboxAdapter : AppAdapter {
     /** 落定配方（installAppHooks 解析缓存）：AccelWorldLottieKt.g(LottieDrawable)。 */
     @Volatile private var settleMethod: java.lang.reflect.Method? = null
 
-    /** 图标包装映射（包装构造口 after 捕获，1.3.399=d4/1.3.400=f4）：StateListDrawable → 内层 LottieDrawable。
+    /** 图标包装映射（包装构造口 after 捕获，1.3.404=e4/1.3.400=f4）：StateListDrawable → 内层 LottieDrawable。
      *  应用图标顶层 drawable 是 StateListDrawable{state_checked: lottie, default: 静态
      *  PNG}（包装构造口构造）——落定 g 必须作用在内层 lottie 上（外层类名不含 lottie 前缀，
      *  直接判定会静默跳过 = "必须先真实选中一次才有选中图标"根因）。弱键随换肤重建。 */
@@ -587,7 +588,8 @@ object HeyboxAdapter : AppAdapter {
      *  AB key `improve_ab_testdisable_home_edge_to_edge`=false（默认）时走自身
      *  edge-to-edge 路径（`com.max.xiaoheihe.app.n`：setDecorFitsSystemWindows(false) +
      *  给 `vg_main_root` 装 OnApplyWindowInsetsListener，把 systemBars 底 inset 写进
-     *  paddingBottom）——内容因此止于导航条顶、小白条条带只剩根背景色（1.3.400 已修
+     *  paddingBottom；**1.3.404 复核：`app.n`/`n$b` 结构未变，padding 目标仍是
+     *  `vg_main_root`**）——内容因此止于导航条顶、小白条条带只剩根背景色（1.3.400 已修
      *  "无内容"症状的变色回归）。压制 = 该根 paddingBottom 归零 + 事件/逐帧重申 +
      *  restore 还原。**必须按资源名定位而非 session.appRoot**：宿主 content 首子是
      *  BlurTarget 包装层（1.3.399 真机取证），被 padding 的是更深处的 binding root。 */
@@ -609,8 +611,8 @@ object HeyboxAdapter : AppAdapter {
         }
     }
 
-    /** 装配期直置 + 挂 layout 重申。原值只在首次看到非零 padding 时记录：1.3.399/
-     *  1.3.400 与 Android ≤14 恒 0（机制 no-op）；非零即应用 edge-to-edge 真实衬垫。 */
+    /** 装配期直置 + 挂 layout 重申。原值只在首次看到非零 padding 时记录：1.3.400/
+     *  1.3.401 与 Android ≤14 恒 0（机制 no-op）；非零即应用 edge-to-edge 真实衬垫。 */
     private fun armHostRootNavPadding(session: GlassSession, facade: HookFacade) {
         runCatching {
             val root = hostRootOrNull(session)

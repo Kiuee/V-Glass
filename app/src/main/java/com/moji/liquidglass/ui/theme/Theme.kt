@@ -1,8 +1,5 @@
 package com.moji.liquidglass.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 
 /**
@@ -31,16 +28,5 @@ data class AppSettings(
     /** 顶栏渐进模糊：true = Compose 后端，false = COUI 后端（皆 33+）。 */
     val composeProgressiveBlur: Boolean = true,
 )
-
-/** 按当前颜色模式判断是否深色（强制浅深色优先于系统设置）。 */
-@Composable
-@ReadOnlyComposable
-fun isInDarkTheme(): Boolean {
-    return when (LocalColorMode.current) {
-        1 -> false
-        2 -> true
-        else -> isSystemInDarkTheme()
-    }
-}
 
 val LocalColorMode = staticCompositionLocalOf { 0 }

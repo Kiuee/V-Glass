@@ -5,7 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -28,7 +27,6 @@ import com.itos.coui.shape.CouiShape
 import com.itos.coui.theme.CouiTheme
 import com.itos.coui.topappbar.CouiTopAppBarButtonDefaults
 import com.itos.coui.topappbar.TopAppBarButton
-import com.itos.coui.topappbar.TopAppBarButtonGroup
 
 /**
  * 顶栏动作：34+ 用 demo 同款 `TopAppBarButton`；33 用 demo 的 48dp 回退。
@@ -96,14 +94,5 @@ internal fun CouiTopBarAction(
                 )
             }
         }
-    }
-}
-
-@Composable
-internal fun CouiTopBarActionGroup(content: @Composable RowScope.() -> Unit) {
-    if (Build.VERSION.SDK_INT >= 34) {
-        TopAppBarButtonGroup(content = content)
-    } else {
-        Row(verticalAlignment = Alignment.CenterVertically, content = content)
     }
 }

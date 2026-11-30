@@ -222,6 +222,8 @@ internal fun BarStyleCoui(onBack: () -> Unit) {
                     }
 
                     Group(title = stringResource(R.string.bar_section_edge_glow), colors = colors) {
+                        // 边缘光/内晕总开关关闭时，其子选项统一置灰不可调（从属关系可见）
+                        val glowEnabled = ServiceBridge.bound && c.barEdgeGlow
                         CouiSwitchRow(
                             title = stringResource(R.string.bar_edge_glow),
                             checked = c.barEdgeGlow,
@@ -235,7 +237,7 @@ internal fun BarStyleCoui(onBack: () -> Unit) {
                             title = stringResource(R.string.bar_edge_width),
                             value = c.barEdgeWidthDp,
                             range = 0f..4f,
-                            enabled = ServiceBridge.bound,
+                            enabled = glowEnabled,
                             valueText = { String.format(dp1Fmt, it) },
                             toEditable = { it.toString() },
                             parse = { it.toFloatOrNull()?.coerceIn(0f, 4f) },
@@ -247,7 +249,7 @@ internal fun BarStyleCoui(onBack: () -> Unit) {
                             title = stringResource(R.string.bar_edge_blur),
                             value = c.barEdgeBlurDp,
                             range = 0f..2f,
-                            enabled = ServiceBridge.bound,
+                            enabled = glowEnabled,
                             valueText = { String.format(dp1Fmt, it) },
                             toEditable = { it.toString() },
                             parse = { it.toFloatOrNull()?.coerceIn(0f, 2f) },
@@ -259,7 +261,7 @@ internal fun BarStyleCoui(onBack: () -> Unit) {
                             title = stringResource(R.string.bar_edge_alpha),
                             value = c.barEdgeAlpha,
                             range = 0f..1f,
-                            enabled = ServiceBridge.bound,
+                            enabled = glowEnabled,
                             valueText = { String.format(pctFmt, (it * 100).roundToInt()) },
                             toEditable = { (it * 100).roundToInt().toString() },
                             parse = { it.toFloatOrNull()?.div(100f)?.coerceIn(0f, 1f) },
@@ -271,7 +273,7 @@ internal fun BarStyleCoui(onBack: () -> Unit) {
                             title = stringResource(R.string.bar_inner_glow_radius),
                             value = c.barInnerGlowRadiusDp,
                             range = 0f..24f,
-                            enabled = ServiceBridge.bound,
+                            enabled = glowEnabled,
                             valueText = { String.format(valueFmt, it.roundToInt()) },
                             toEditable = { it.roundToInt().toString() },
                             parse = { it.toFloatOrNull()?.coerceIn(0f, 24f) },
@@ -283,7 +285,7 @@ internal fun BarStyleCoui(onBack: () -> Unit) {
                             title = stringResource(R.string.bar_inner_glow_alpha),
                             value = c.barInnerGlowAlpha,
                             range = 0f..1f,
-                            enabled = ServiceBridge.bound,
+                            enabled = glowEnabled,
                             valueText = { String.format(pctFmt, (it * 100).roundToInt()) },
                             toEditable = { (it * 100).roundToInt().toString() },
                             parse = { it.toFloatOrNull()?.div(100f)?.coerceIn(0f, 1f) },

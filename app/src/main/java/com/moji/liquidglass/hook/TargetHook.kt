@@ -43,9 +43,6 @@ object TargetHook {
     private const val PROP_INSTALL_COUNT = "moji.liquidglass.install.count"
     private const val PROP_INSTALL_FINGERPRINTS = "moji.liquidglass.install.fingerprints"
 
-    /** 取证通道读取（卡顿归因样本行自带双构建指纹，无需另抓 logcat）。 */
-    internal fun installFingerprints(): String? = System.getProperty(PROP_INSTALL_FINGERPRINTS)
-
     fun install(
         facade: HookFacade,
         configProvider: () -> ModuleConfig,

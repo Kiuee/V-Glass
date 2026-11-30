@@ -36,7 +36,7 @@ internal fun CouiSliderRow(
             Text(
                 text = title,
                 kind = CouiTextKind.ItemTitle,
-                color = colorScheme.onSurface,
+                color = if (enabled) colorScheme.onSurface else colorScheme.onSurface.copy(alpha = 0.3f),
                 modifier = Modifier.weight(1f),
             )
             Text(

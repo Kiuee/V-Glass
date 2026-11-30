@@ -42,6 +42,20 @@ data class TabBarDescriptor(
     /** WHOLE_TAB 元素级镜像：元素名 → 资源 id 名。只镜像这些子元素（排除 M3 选中胶囊
      *  指示器与条目背景，观感对齐商店）；全部解析失败时回退整视图镜像。空 = 整视图镜像。 */
     val elementIds: Map<String, String> = emptyMap(),
+    /** WHOLE_TAB 角标 foreground 宿主解析（默认 null = 仅条目自身 foreground，既有应用
+     *  逐位不变，§0.4 红线）。originui 24.2.2.1 起底栏角标改挂**条目内图标容器**的
+     *  foreground（`updateBadgeCoordinates(容器, 容器)` → 容器 setForeground），条目自身
+     *  foreground 为空 → 默认通道取不到角标。适配器返回该容器（更一般：条目内承载角标
+     *  foreground 的视图），引擎绘制时**优先条目 foreground、其次该宿主**，并按
+     *  "宿主→图标元素"相对几何映射（与默认通道同缩放/下沉）。逐帧调用：角标晚挂/
+     *  清除/容器重建自动跟随。 */
+    val badgeForegroundHost: ((item: View, iconView: View) -> View?)? = null,
+    /** WHOLE_TAB 角标层整体位移（dp，设备像素空间、不随图标镜像缩放；默认 (0,0) =
+     *  既有应用逐位不变，§0.4 红线）。用于补偿应用的角标相对图标盒的固定几何差：
+     *  角标层盒在 28dp 预留列内 TopStart、而图标镜像盒居中（二者 2dp 偏移），叠加
+     *  角标下沉 `ITEM_BADGE_SINK_DP` 后可整体校正到与应用原生栏一致的相对位置
+     *  （vivo 主题 24.2.2.1：实测偏左 2dp、偏下 4dp → (2f, -4f)）。 */
+    val itemBadgeOffsetDp: Pair<Float, Float> = 0f to 0f,
     /** WHOLE_TAB 条目"选中外观翻转"方法名（默认 "setChecked"，相册 VNavMenuItem 路径）。
      *  拖动悬停预览靠它翻转条目选中态；部分库被方法级混淆（如 vivo 官网 originui
      *  13.3.0.1 为 "y"，无 setChecked），按取证在适配器声明。应用更新后改名 = 预览

@@ -11,7 +11,6 @@ val CouiIconGreen = Color(0xFF4CAF50)
 val CouiIconPurple = Color(0xFF9C27B0)
 val CouiIconOrange = Color(0xFFFF9800)
 val CouiIconCyan = Color(0xFF00BCD4)
-val CouiIconPink = Color(0xFFE91E63)
 
 @Composable
 internal fun couiIconColor(native: Color): Color =

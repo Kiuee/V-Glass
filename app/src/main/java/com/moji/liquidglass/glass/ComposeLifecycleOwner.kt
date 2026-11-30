@@ -54,8 +54,4 @@ class ComposeLifecycleOwner : LifecycleOwner, SavedStateRegistryOwner, ViewModel
     fun handleOnPause() {
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
     }
-
-    fun handleOnStop() {
-        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
-    }
 }

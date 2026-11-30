@@ -36,13 +36,14 @@ import java.lang.ref.WeakReference
  *   WHOLE_TAB 条目 foreground 镜像通道承接（GlassRoot.ItemForegroundPainter）。
  * - 选中机制（文件管理 discolor 同族，换图与翻转双通道分离）：`setChecked(boolean)` 纯
  *   视觉翻转（标签缩放/显隐，末尾 setSelected）；换图由应用选择路径
- *   `VBottomNavigationView.setItemSelected(int)`/`f(item)` 驱动——图标对存底栏 `B` 映射
- *   （VNavMenuItem → uj.a：a/b = 静态 normal/selected、c/d = Lottie normal/selected、
- *   e/f = 第二组 normal/selected，checked 取 b→d(z(1.0f))→f、unchecked 取 e→a→c(l())→
- *   d(z(0.0f))）。拖动悬停预览只翻 setChecked 不换图（残留旧选中图标/悬停图标停留非
- *   选中形态），故注入 [session.previewIconSwapper]：每次换图前实时反射读 `B` 映射
- *   （系统色更新/节日皮肤/基础服务模式会整体重放映射，缓存会过期），按底栏自身
- *   `f()`/`setItemSelected` 同语义换图（不调用带 e() onItemSelected 切页回调的路径）。
+ *   `VBottomNavigationView.setItemSelected(int)`/`f(item)` 驱动——图标对存底栏图标映射
+ *   （VNavMenuItem → 图标对：a/b = 静态 normal/selected、c/d = Lottie normal/selected、
+ *   e/f = 第二组静态 normal/selected）；映射字段 R8 短名每版可重排（23.8.5.1=`B`、
+ *   24.2.2.1=`u0`，候选链），配对类名同理（`uj.a` → `xk.b`，字段名 a~f 稳定）。
+ *   拖动悬停预览只翻 setChecked 不换图（残留旧选中图标/悬停图标停留非选中形态），故注入
+ *   [session.previewIconSwapper]：每次换图前实时反射读映射（系统色更新/节日皮肤/基础服务
+ *   模式会整体重放映射，缓存会过期），按底栏自身 `f()`/`setItemSelected` 同语义换图
+ *   （不调用带 e() onItemSelected 切页回调的路径）。
  * - 可见性门控：未发现确证的底栏隐藏路径（主页为单 Activity 多 Fragment，详情页独立
  *   Activity；promcard/mask 全屏覆盖层压在 bar 之上时 bar 照常绘制，玻璃同层被覆盖，
  *   无需门控）——按 §0.4 不预设，真机反馈确认后再补。mirrorVisibleGate 注入恒返回
@@ -60,12 +61,12 @@ object VivoThemeAdapter : AppAdapter {
     override val targetPackage: String = "com.bbk.theme"
     override val displayName: String = "vivo 主题"
     override val tabActivityClassName: String? = "com.bbk.theme.Theme"
-    override val baselineVersions: List<String> = listOf("23.8.5.1")
+    override val baselineVersions: List<String> = listOf("23.8.5.1", "24.2.2.1")
 
     // 底栏容器（自研封装壳，非混淆）与其在 main_layout 中的资源 id（类名失配兜底）
     private const val BAR_CLASS = "com.bbk.theme.widget.VBottomNavLayout"
     private const val BAR_ID_NAME = "bottom_nav_layout"
-    // 壳内 originui 底栏（非混淆库类）：图标对 B 映射的持有者
+    // 壳内 originui 底栏（非混淆库类）：图标对映射的持有者
     private const val INNER_BAR_CLASS = "com.originui.widget.navigation.VBottomNavigationView"
     // originui 库内部 menuLayout：非混淆类，tab 条目的稳定父容器
     private const val MENU_LAYOUT_SIMPLE_NAME = "VMenuViewLayout"
@@ -85,6 +86,16 @@ object VivoThemeAdapter : AppAdapter {
             "icon" to ICON_ID_NAME,
             "labels" to LABELS_ID_NAME,
         ),
+        // 角标 foreground 宿主（24.2.2.1 变更）：应用把 VBadgeDrawable 挂到条目内
+        // **图标容器**的 foreground（updateBadgeCoordinates(容器, 容器) → 容器
+        // setForeground），条目自身 foreground 为空——引擎默认通道取不到。解析从 icon
+        // 元素逐级上溯到条目，取第一个带 foreground 的视图（= 图标容器 FrameLayout）；
+        // 23.8.5.1 仍挂条目自身，引擎优先条目 foreground、本解析不参与。
+        badgeForegroundHost = { item, iconView -> badgeHostOf(item, iconView) },
+        // 角标层整体位移（设备 px 空间）：角标层盒在 28dp 预留列内 TopStart、图标镜像盒
+        // 居中 → 角标盒比图标盒左/上各 2dp；叠加引擎 6dp 下沉后实测相对原生栏
+        // "偏左 2dp、偏下 4dp" → 补偿 (2dp, -4dp) 对齐原生相对位置。
+        itemBadgeOffsetDp = 2f to -4f,
         // 选中外观翻转方法 = 默认 setChecked（本应用 originui 非混淆：纯视觉翻转、
         // 末尾 setSelected，无切页副作用），无需声明 itemCheckedSetterMethodName。
         // 标签色 = setItemTextColor 真选择器（state_selected 差异色），取色即得
@@ -182,6 +193,20 @@ object VivoThemeAdapter : AppAdapter {
     private fun idByName(v: View, name: String): Int =
         v.resources.getIdentifier(name, "id", v.context.packageName)
 
+    /** 角标 foreground 宿主（descriptor.badgeForegroundHost）：从 icon 元素逐级上溯到
+     *  条目，返回第一个带 foreground 的视图——24.2.2.1 = 图标元素父级 FrameLayout
+     *  （VNavMenuItem.x，角标 setForeground 挂载点）；23.8.5.1 角标挂条目自身，引擎默认
+     *  通道先命中、不会走到这里。逐帧调用（角标晚挂/清除/容器重建自动跟随），无
+     *  foreground 的祖先直接跳过，开销 = 条目内 2~3 层 parent 追。 */
+    private fun badgeHostOf(item: View, iconView: View): View? {
+        var v: View? = iconView
+        while (v != null && v !== item) {
+            if (v.foreground != null) return v
+            v = v.parent as? View
+        }
+        return null
+    }
+
     override fun onTabActivityResumed(activity: Activity, facade: HookFacade, config: () -> ModuleConfig) {
         AppAdapter.applyTransparentNavigationBar(activity, config)
         // 搜索返回路径应用会把底栏 alpha 写回 1（应用搜索链路写回 alpha=1，见 §10.7 压制重申条）：恢复期第一帧前
@@ -198,7 +223,7 @@ object VivoThemeAdapter : AppAdapter {
     ) {
         // 预览图标换图（双 drawable 图标对）：引擎 setTabChecked 翻转后调用——悬停 tab
         // 换选中态 drawable、被拖离的原选中换非选中态，与底栏 setItemSelected/f() 换图
-        // 同语义。图标对不缓存：每次换图前实时反射读 B 映射（系统色更新/节日皮肤/基础
+        // 同语义。图标对不缓存：每次换图前实时反射读映射（系统色更新/节日皮肤/基础
         // 服务模式都会整体重放映射）。
         session.previewIconSwapper = { index, checked ->
             swapPreviewIcon(session, index, checked)
@@ -327,9 +352,9 @@ object VivoThemeAdapter : AppAdapter {
 
     @Volatile private var webViewRef: WeakReference<View>? = null
 
-    /** 预览换图：从底栏 `B` 映射取该条目的图标对（uj.a），checked → 选中态、否则非
-     *  选中态，反射 `VNavMenuItem.setIcon(Drawable)` 换图。任何反射环节失败静默跳过
-     *  （表现 = 预览期间图标停留原 drawable，无崩溃）。 */
+    /** 预览换图：从底栏图标映射取该条目的图标对（23.8.5.1=`uj.a`/24.2.2.1=`xk.b`），
+     *  checked → 选中态、否则非选中态，反射 `VNavMenuItem.setIcon(Drawable)` 换图。
+     *  任何反射环节失败静默跳过（表现 = 预览期间图标停留原 drawable，无崩溃）。 */
     private fun swapPreviewIcon(session: GlassSession, index: Int, checked: Boolean) {
         val item = session.tabViews.getOrNull(index) ?: return
         val pair = iconPairOf(session.tabContainer, item) ?: return
@@ -342,11 +367,12 @@ object VivoThemeAdapter : AppAdapter {
         }
     }
 
-    /** 反射读底栏 `B` 映射（VBottomNavigationView → VNavMenuItem → uj.a）。
-     *  真实字段名取证：jadx `renamed from` 注释（uj.a 字段 a~f 因与包名冲突被改名）；
-     *  VBottomNavigationView.B 未冲突即真名。 */
+    /** 反射读底栏图标对映射（VBottomNavigationView → VNavMenuItem → 图标对）。
+     *  映射字段为 R8 短名锚点，候选链新名优先旧名回退：24.2.2.1=`u0`、
+     *  23.8.5.1=`B`（配对类 24.2.2.1=`xk.b`、23.8.5.1=`uj.a`；字段名 a~f 两版一致，
+     *  按实例 getField 天然跨版本，不需要类名锚点）。 */
     private fun iconPairOf(container: View, item: View): IconPair? {
-        // B 映射在壳内 originui 底栏上（VBottomNavigationView）
+        // B/u0 映射在壳内 originui 底栏上（VBottomNavigationView）
         var inner: View? = null
         fun walk(v: View?) {
             if (v == null || inner != null) return
@@ -359,7 +385,7 @@ object VivoThemeAdapter : AppAdapter {
         walk(container)
         val bar = inner ?: return null
         return runCatching {
-            val map = bar.javaClass.getField("B").get(bar) as? Map<*, *> ?: return null
+            val map = readField(bar, "u0", "B") as? Map<*, *> ?: return null
             val pair = map[item] ?: return null
             IconPair(
                 normal = drawable(pair, "a") ?: drawable(pair, "e"),
@@ -370,12 +396,26 @@ object VivoThemeAdapter : AppAdapter {
         }.getOrNull()
     }
 
+    /** 反射读实例字段（public getField 优先，缺失/非公开回退 getDeclaredField +
+     *  isAccessible；候选名按新→旧）。字段值本身为 null 时视为命中并返回 null。 */
+    private fun readField(holder: Any, vararg names: String): Any? {
+        for (name in names) {
+            runCatching { return holder.javaClass.getField(name).get(holder) }
+            runCatching {
+                return holder.javaClass.getDeclaredField(name)
+                    .apply { isAccessible = true }
+                    .get(holder)
+            }
+        }
+        return null
+    }
+
     private fun drawable(holder: Any, field: String): Drawable? =
         runCatching {
             holder.javaClass.getField(field).get(holder) as? Drawable
         }.getOrNull()
 
-    /** uj.a 图标对的换图取值（2.9.47 预览路径**去动画化**——滑动切换瞬间光斑/提亮闪烁
+    /** 图标对（a~f 字段跨版本稳定）的换图取值（2.9.47 预览路径**去动画化**——滑动切换瞬间光斑/提亮闪烁
      *  修复）：checked = b（静态选中）→ d（Lottie 选中，停止 + z(1.0f) 跳末帧）→ f；
      *  unchecked = e → a（静态非选中）→ **c（Lottie 非选中，停止 + z(1.0f) 落定）** →
      *  d（选中 Lottie，停止 + z(0.0f) 兜底）。原版 unchecked 的 c 走 `l()`

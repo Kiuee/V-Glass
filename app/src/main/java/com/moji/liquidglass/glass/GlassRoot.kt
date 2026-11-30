@@ -770,21 +770,26 @@ fun GlassRoot(
                             ) {
                                 Box(Modifier.size(28.dp)) {
                                     if (tab.mirrorWholeTab) {
-                                        // WHOLE_TAB 元素级角标（条目 foreground）顶层覆盖：与内容层
-                                        // 图标镜像盒同几何（28dp 预留居中 iconBox 盒，iconBox 按
-                                        // descriptor 覆盖默认 24dp），ItemForegroundPainter
-                                        // 按 icon 在条目内的相对几何把条目 foreground 映射到盒内——
-                                        // 浮在液泡之上原色直出、随玻璃表面按压缩放/弹性平移
+                                        // WHOLE_TAB 元素级角标（条目 foreground）顶层覆盖：
+                                        // 角标层盒 = 28dp 预留列内 TopStart 的 iconBox 盒，
+                                        // 与本列居中绘制的图标镜像盒差 2dp（见 descriptor
+                                        // itemBadgeOffsetDp 校正说明）；ItemForegroundPainter
+                                        // 按宿主/图标相对几何把角标映射到盒内——浮在液泡之上
+                                        // 原色直出、随玻璃表面按压缩放/弹性平移
                                         // （与商店角标覆盖层同通道，不进折射副本层）
                                         val tabView = tab.tabView
                                         val iconView = tab.iconView
                                         if (tabView != null && iconView != null) {
                                             val foregroundPainter = remember(tabView, iconView) {
+                                                val badgeOffset = session.extractor.descriptor.itemBadgeOffsetDp
                                                 ItemForegroundPainter(
                                                     tabView,
                                                     iconView,
                                                     tick,
                                                     with(density) { ITEM_BADGE_SINK_DP.toPx() },
+                                                    session.extractor.descriptor.badgeForegroundHost,
+                                                    with(density) { badgeOffset.first.dp.toPx() },
+                                                    with(density) { badgeOffset.second.dp.toPx() },
                                                 )
                                             }
                                             Box(
@@ -1290,34 +1295,47 @@ private class LiveViewPainter(
  * 按压缩放 + panelOffset 平移（"贴在玻璃表面"，与商店角标覆盖层同通道）。
  * 每帧动态读 foreground：角标可晚于装配 setBadge/清除（setBadge(null) 还原），
  * 显隐/缩放动画经 drawable invalidate 流入，帧循环 tick 重绘时生效。
+ * **宿主可替换**（descriptor.badgeForegroundHost，默认 null）：originui 24.2.2.1 起
+ * 角标改挂条目内**图标容器** foreground（`updateBadgeCoordinates(容器, 容器)` →
+ * 容器 `setForeground`），条目自身 foreground 为空；声明后逐帧解析宿主，**条目
+ * foreground 优先、其次宿主**，并按"宿主→图标元素"相对几何映射（旧版逐位不变）。
  */
 private class ItemForegroundPainter(
     private val item: View,
     private val anchor: View,
     private val tick: IntState,
     private val verticalShiftPx: Float = 0f,
+    private val badgeHostResolver: ((View, View) -> View?)? = null,
+    private val offsetXPx: Float = 0f,
+    private val offsetYPx: Float = 0f,
 ) : Painter() {
     override val intrinsicSize = Size.Unspecified
 
-    private val itemLoc = IntArray(2)
+    private val hostLoc = IntArray(2)
     private val anchorLoc = IntArray(2)
 
     override fun DrawScope.onDraw() {
         tick.intValue
-        val foreground = item.foreground ?: return
+        // 角标 foreground 宿主：条目自身优先（既有 originui 通道）；条目为空时按声明
+        // 解析条目内承载角标的视图（originui 24.2.2.1 起 = 图标容器 FrameLayout）。
+        // 逐帧解析：角标晚挂/清除/容器重建自动跟随。
+        val host = item.takeIf { it.foreground != null }
+            ?: badgeHostResolver?.invoke(item, anchor)?.takeIf { it.foreground != null }
+            ?: return
+        val foreground = host.foreground ?: return
         if (!foreground.isVisible) return
         val anchorWidth = anchor.width
         if (anchorWidth <= 0 || anchor.height <= 0 || !anchor.isShown) return
-        item.getLocationOnScreen(itemLoc)
+        host.getLocationOnScreen(hostLoc)
         anchor.getLocationOnScreen(anchorLoc)
         val canvas = drawContext.canvas.nativeCanvas
         canvas.save()
-        // 下沉修正在最外层（缩放前）= 设备像素空间的最终位移
-        canvas.translate(0f, verticalShiftPx)
+        // 下沉修正在最外层（缩放前）= 设备像素空间的最终位移；descriptor 位移同层叠加
+        canvas.translate(offsetXPx, verticalShiftPx + offsetYPx)
         val scale = size.width / anchorWidth
         canvas.scale(scale, scale)
-        // icon 相对条目的屏幕位移差 = 条目本地偏移（条目自身平移在两侧相消）
-        canvas.translate(-(anchorLoc[0] - itemLoc[0]).toFloat(), -(anchorLoc[1] - itemLoc[1]).toFloat())
+        // icon 相对宿主的屏幕位移差 = 宿主本地偏移（两侧自身平移相消）
+        canvas.translate(-(anchorLoc[0] - hostLoc[0]).toFloat(), -(anchorLoc[1] - hostLoc[1]).toFloat())
         foreground.draw(canvas)
         canvas.restore()
     }
