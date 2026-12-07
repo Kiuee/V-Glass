@@ -106,7 +106,7 @@ fun AboutCoui(onBack: () -> Unit) {
                 Divider()
                 CouiPreferenceRow(
                     title = stringResource(R.string.about_coui_version),
-                    value = "0.0.1-alpha16",
+                    value = "17.0.0",
                     showChevron = false,
                 )
                 Divider()

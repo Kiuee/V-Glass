@@ -1,13 +1,9 @@
 package com.moji.liquidglass.ui.component.coui
 
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.input.TextFieldValue
 import com.itos.coui.dialog.CouiDialogAction
 import com.itos.coui.dialog.CouiDialogActionStyle
 import com.itos.coui.dialog.CouiDialogDefaults
@@ -23,8 +19,13 @@ internal fun CouiValueDialog(
     editor: BarValueEditor,
     onDismiss: () -> Unit,
 ) {
-    var text by remember { mutableStateOf(editor.toEditable(editor.current)) }
-    val parsed = editor.parse(text)
+    // COUI 17.0.0 起 InputDialog 只接受 TextFieldState：预填当前值的纯数字文本并把光标放到末尾。
+    val initial = editor.toEditable(editor.current)
+    val state = rememberTextFieldState(
+        initialText = initial,
+        initialSelection = TextRange(initial.length),
+    )
+    val parsed = editor.parse(state.text.toString())
     val backdrop = rememberCouiWindowBackdrop()
     val dark = CouiTheme.isDark
     val material = if (CouiDialogDefaults.isMaterialSupported()) {
@@ -36,8 +37,7 @@ internal fun CouiValueDialog(
     val confirmLabel = stringResource(R.string.action_confirm)
 
     InputDialog(
-        value = TextFieldValue(text, TextRange(text.length)),
-        onValueChange = { text = it.text },
+        state = state,
         onDismissRequest = onDismiss,
         confirmAction = CouiDialogAction(
             text = confirmLabel,
@@ -52,7 +52,6 @@ internal fun CouiValueDialog(
             colors = CouiDialogDefaults.primaryActionColors(CouiTheme.colorScheme.accent),
         ),
         dark = dark,
-        clearContentDescription = stringResource(R.string.apps_search_clear),
         title = editor.title,
         message = stringResource(
             R.string.bar_value_edit_range,

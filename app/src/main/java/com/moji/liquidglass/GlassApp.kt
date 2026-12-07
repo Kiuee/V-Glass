@@ -13,7 +13,8 @@ class GlassApp : Application() {
     override fun onCreate() {
         super.onCreate()
         // COUI 默认外观策略：管理器 UI 跟随宿主 MaterialTheme（material-kolor 动态色板），
-        // 必须在创建任何 Compose UI 之前且只调用一次。
+        // 必须在创建任何 Compose UI 之前且只调用一次。17.0.0 起 M3 适配默认启用 HCT：
+        // accent/controlAccent 由宿主 primary 派生（需要沿用原始 primary 时传 useHctColors = false）。
         Coui.initialize(defaultStyle = CouiMaterial3Style())
         ServiceBridge.bind()
         ManagerPrefs.init(this)

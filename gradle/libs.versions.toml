@@ -11,7 +11,7 @@ libxposedApi = "102.0.0"
 libxposedService = "102.0.0"
 backdrop = "2.0.1"
 kyantShapes = "1.2.1"
-coui = "0.0.1-alpha16"
+coui = "17.0.0"
 
 [libraries]
 libxposed-api = { group = "io.github.libxposed", name = "api", version.ref = "libxposedApi" }

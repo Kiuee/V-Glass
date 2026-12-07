@@ -35,8 +35,8 @@ android {
         applicationId = "com.moji.liquidglass"
         minSdk = 33
         targetSdk = 37
-        versionCode = 135
-        versionName = "2.10.6"
+        versionCode = 136
+        versionName = "2.10.7"
     }
 
     buildTypes {
